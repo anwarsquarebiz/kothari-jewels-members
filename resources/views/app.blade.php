@@ -19,7 +19,27 @@
             }
         </style>
 
-        <title inertia>{{ config('app.name', 'Laravel') }}</title>
+        @php
+            $shareTitle = ($page['component'] ?? null) === 'Home'
+                ? 'Kothari 1937 · Fine Jewellery · Altamount Road, Mumbai'
+                : 'Kothari 1937';
+            $shareDescription = 'Kothari 1937. A new expression of our house, at Silverene, 32 Altamount Road, Mumbai.';
+            $shareUrl = request()->fullUrl();
+            $shareImage = request()->getSchemeAndHttpHost().'/images/landing/house.webp';
+        @endphp
+
+        <title inertia>{{ $shareTitle }}</title>
+        <meta name="description" content="{{ $shareDescription }}">
+        <meta property="og:type" content="website">
+        <meta property="og:site_name" content="Kothari 1937">
+        <meta property="og:title" content="{{ $shareTitle }}">
+        <meta property="og:description" content="{{ $shareDescription }}">
+        <meta property="og:url" content="{{ $shareUrl }}">
+        <meta property="og:image" content="{{ $shareImage }}">
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:title" content="{{ $shareTitle }}">
+        <meta name="twitter:description" content="{{ $shareDescription }}">
+        <meta name="twitter:image" content="{{ $shareImage }}">
 
         <link rel="icon" href="/media/kothari-1937-logo-no-bg.svg" type="image/png">
         <link rel="apple-touch-icon" href="/media/kothari-1937-logo-no-bg.svg">

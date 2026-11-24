@@ -85,7 +85,7 @@ class HomeController extends Controller
         }
 
         return Inertia::render('Home', [
-            'title' => 'Welcome to Kothari Jewels',
+            'title' => 'Kothari 1937',
             'description' => 'Discover our exquisite collection of jewelry',
             'railProducts' => $railProducts,
             'jewelleryProducts' => $jewelleryProducts,

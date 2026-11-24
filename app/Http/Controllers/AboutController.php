@@ -13,7 +13,7 @@ class AboutController extends Controller
     public function index()
     {
         return Inertia::render('About', [
-            'title' => 'About Kothari Jewels',
+            'title' => 'About Kothari 1937',
             'description' => 'Learn more about our heritage and craftsmanship'
         ]);
     }

@@ -35,12 +35,12 @@ export interface RailItem {
 
 export const STONES: Record<string, StoneDetail> = {
   emerald: {
-    name: 'Emerald',
+    name: 'Emeralds',
     bg: '#0F0E0E',
     fg: '#EDE7D6',
     panel: '#1B191A',
     line: 'rgba(237,231,214,.25)',
-    text: 'Cabochons, drops and hearts, set with diamonds.',
+    text: 'Colombian and Zambian emeralds, carefully selected for their colour, character and quality.',
     count: '7 pieces',
     hero: ['emerald-necklace', 'Emerald and diamond necklace'],
     more: [
@@ -50,12 +50,12 @@ export const STONES: Record<string, StoneDetail> = {
     ],
   },
   ruby: {
-    name: 'Ruby',
+    name: 'Rubies',
     bg: '#540C1F',
     fg: '#EDE7D6',
     panel: '#621628',
     line: 'rgba(237,231,214,.25)',
-    text: 'Ovals, pears and clusters, framed in white.',
+    text: 'Exclusively Burmese rubies, prized for their distinctive colour and rarity.',
     count: '4 pieces',
     hero: ['ruby-collar', 'Ruby and diamond collar necklace'],
     more: [
@@ -65,12 +65,12 @@ export const STONES: Record<string, StoneDetail> = {
     ],
   },
   pearl: {
-    name: 'Pearl',
+    name: 'Pearls',
     bg: '#EDE7D6',
     fg: '#1A1718',
     panel: '#F6F2E8',
     line: 'rgba(26,23,24,.2)',
-    text: 'Pearls in drops and clusters, beside diamonds and onyx.',
+    text: 'Natural, cultured and Keshi pearls, selected for their lustre, shape and individuality.',
     count: '4 pieces',
     hero: ['pearl-necklace', 'Pearl and diamond necklace'],
     more: [
@@ -80,12 +80,12 @@ export const STONES: Record<string, StoneDetail> = {
     ],
   },
   diamond: {
-    name: 'Diamond',
+    name: 'Diamonds',
     bg: '#F4F1EB',
     fg: '#1A1718',
     panel: '#FFFFFF',
     line: 'rgba(26,23,24,.18)',
-    text: 'Baguettes, pears and brilliants, in clean white lines.',
+    text: 'Exclusively natural diamonds, spanning a variety of cuts — from old mine and European cuts to rose cuts, brilliant cuts and fancy shapes.',
     count: '6 pieces',
     hero: ['deco-earrings', 'Geometric diamond earrings'],
     more: [
@@ -100,7 +100,7 @@ export const STONES: Record<string, StoneDetail> = {
     fg: '#EDE7D6',
     panel: '#242021',
     line: 'rgba(237,231,214,.2)',
-    text: 'Black onyx and semi-precious stones in clean geometry, edged with diamonds.',
+    text: 'Onyx, green onyx, mother-of-pearl, malachite, coral and other ornamental stones celebrated by the world\'s leading jewellery houses. Our selection reflects an appreciation for both timeless materials and evolving trends in contemporary jewellery design.',
     count: '2 pieces',
     hero: ['onyx-earrings', 'Onyx and diamond drop earrings'],
     more: [['pearl-onyx-earrings', 'Pearl and onyx earrings']],
