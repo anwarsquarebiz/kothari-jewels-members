@@ -24,7 +24,7 @@ class ProductShare
      * Gallery images tagged as a price break-up are omitted.
      *
      * @param  list<int>  $ids
-     * @return list<array{title: string, images: list<string>, details: list<array{title: string, subtitle: ?string}>, price: ?string}>
+     * @return list<array{title: string, images: list<string>, details: list<array{title: string, subtitle: ?string}>, composition: ?string, price: ?string}>
      */
     public function sheets(array $ids): array
     {
@@ -56,18 +56,21 @@ class ProductShare
                 ))
                 ->values();
 
+            $details = $product->activeDetails
+                ->map(fn (ProductDetail $detail): array => [
+                    'title' => $detail->title,
+                    'subtitle' => $detail->subtitle,
+                ])
+                ->values()
+                ->all();
+
             $sheets[] = [
                 'title' => $product->title,
                 'images' => $images
                     ->map(fn (ProductImage $image): string => $image->src)
                     ->all(),
-                'details' => $product->activeDetails
-                    ->map(fn (ProductDetail $detail): array => [
-                        'title' => $detail->title,
-                        'subtitle' => $detail->subtitle,
-                    ])
-                    ->values()
-                    ->all(),
+                'details' => $details,
+                'composition' => $this->composition($details),
                 'price' => $this->formatPrice($product->price, $product->currency),
             ];
         }
@@ -93,7 +96,7 @@ class ProductShare
                 'title' => $sheet['title'],
                 'main' => $images[0] ?? null,
                 'secondary' => $images[1] ?? null,
-                'details' => $sheet['details'],
+                'composition' => $sheet['composition'],
                 'price' => $sheet['price'],
             ];
         }, $sheets);
@@ -155,6 +158,77 @@ class ProductShare
                 'ids' => 'Select at least one product.',
             ]);
         }
+    }
+
+    /**
+     * Stones joined together, then the metals they are crafted in.
+     *
+     * @param  list<array{title: string, subtitle: ?string}>  $details
+     */
+    private function composition(array $details): ?string
+    {
+        $stones = [];
+        $metals = [];
+
+        foreach ($details as $detail) {
+            $title = trim((string) $detail['title']);
+
+            if ($title === '') {
+                continue;
+            }
+
+            if ($this->isMetal($title)) {
+                $metals[] = mb_strtoupper($title);
+            } else {
+                $stones[] = mb_strtoupper($title);
+            }
+        }
+
+        $stones = $this->joinList($stones);
+        $metals = $this->joinList($metals);
+
+        if ($stones !== '' && $metals !== '') {
+            return $stones.', CRAFTED IN '.$metals.'.';
+        }
+
+        if ($stones !== '') {
+            return $stones.'.';
+        }
+
+        if ($metals !== '') {
+            return 'CRAFTED IN '.$metals.'.';
+        }
+
+        return null;
+    }
+
+    private function isMetal(string $title): bool
+    {
+        return (bool) preg_match('/\b(gold|platinum|silver|palladium)\b/iu', $title);
+    }
+
+    /**
+     * @param  list<string>  $items
+     */
+    private function joinList(array $items): string
+    {
+        $count = count($items);
+
+        if ($count === 0) {
+            return '';
+        }
+
+        if ($count === 1) {
+            return $items[0];
+        }
+
+        if ($count === 2) {
+            return $items[0].' AND '.$items[1];
+        }
+
+        $last = array_pop($items);
+
+        return implode(', ', $items).' AND '.$last;
     }
 
     private function formatPrice(mixed $amount, ?string $currency): ?string
@@ -281,7 +355,7 @@ class ProductShare
     }
 
     /**
-     * @param  list<array{title: string, images: list<string>, details: list<array{title: string, subtitle: ?string}>, price: ?string}>  $sheets
+     * @param  list<array{title: string, images: list<string>, details: list<array{title: string, subtitle: ?string}>, composition: ?string, price: ?string}>  $sheets
      * @param  list<list<GdImage>>  $galleries
      */
     private function drawJpeg(array $sheets, array $galleries, ?GdImage $logo): string
@@ -314,7 +388,7 @@ class ProductShare
     }
 
     /**
-     * @param  array{title: string, images: list<string>, details: list<array{title: string, subtitle: ?string}>, price: ?string}  $sheet
+     * @param  array{title: string, images: list<string>, details: list<array{title: string, subtitle: ?string}>, composition: ?string, price: ?string}  $sheet
      * @param  list<GdImage>  $images
      */
     private function paintPage(
@@ -330,7 +404,6 @@ class ProductShare
         $height = self::PAGE_HEIGHT;
         $cream = imagecolorallocate($canvas, 246, 241, 233);
         $ink = imagecolorallocate($canvas, 48, 44, 40);
-        $muted = imagecolorallocate($canvas, 92, 86, 78);
         $line = imagecolorallocate($canvas, 196, 186, 172);
         $border = imagecolorallocate($canvas, 214, 204, 190);
 
@@ -407,21 +480,12 @@ class ProductShare
         $priceX = $dividerX + 28;
         $priceWidth = $contentX + $contentW - $priceX;
 
-        $detailRows = [];
-        foreach ($sheet['details'] as $detail) {
-            $labelLines = $this->wrap(mb_strtoupper((string) $detail['title']), $regular, 14, (int) ($detailsWidth * 0.58));
-            $valueLines = $this->wrap((string) ($detail['subtitle'] ?? ''), $regular, 14, (int) ($detailsWidth * 0.38));
-            if ($labelLines === []) {
-                $labelLines = [mb_strtoupper((string) $detail['title'])];
-            }
-            $detailRows[] = [
-                'label' => $labelLines,
-                'value' => $valueLines,
-                'height' => max(count($labelLines), count($valueLines), 1) * 24 + 14,
-            ];
-        }
+        $composition = trim((string) ($sheet['composition'] ?? ''));
+        $compositionLines = $composition === ''
+            ? []
+            : $this->wrap($composition, $regular, 15, $detailsWidth);
+        $detailsHeight = $compositionLines === [] ? 0 : 28 + count($compositionLines) * 28;
 
-        $detailsHeight = 28 + array_sum(array_column($detailRows, 'height'));
         if ($sheet['price']) {
             imageline($canvas, $dividerX, $y + 8, $dividerX, $y + max($detailsHeight, 90), $line);
             $priceBlock = 58;
@@ -430,30 +494,14 @@ class ProductShare
             $this->drawPriceAmount($canvas, (string) $sheet['price'], $regular, 26, $priceX, $priceTop + 52, $ink, $priceWidth);
         }
 
-        if ($detailRows !== []) {
+        if ($compositionLines !== []) {
             $headingWidth = $this->trackedWidth('PRODUCT DETAILS', $regular, 13, 1.8);
             $this->drawTracked($canvas, 'PRODUCT DETAILS', $regular, 13, $contentX + (int) ($headingWidth / 2), $y + 16, $ink, 1.8);
-            $rowY = $y + 36;
+            $lineY = $y + 40;
 
-            foreach ($detailRows as $index => $row) {
-                if ($index > 0) {
-                    imageline($canvas, $contentX, $rowY, $contentX + $detailsWidth, $rowY, $line);
-                }
-
-                $labelY = $rowY + 8;
-                foreach ($row['label'] as $labelLine) {
-                    $this->drawText($canvas, $labelLine, $regular, 14, $contentX, $labelY + 14, $ink, 'left', (int) ($detailsWidth * 0.58));
-                    $labelY += 24;
-                }
-
-                $valueY = $rowY + 8;
-                $valueX = $contentX + $detailsWidth - (int) ($detailsWidth * 0.4);
-                foreach ($row['value'] as $valueLine) {
-                    $this->drawText($canvas, $valueLine, $regular, 14, $valueX, $valueY + 14, $muted, 'right', (int) ($detailsWidth * 0.4));
-                    $valueY += 24;
-                }
-
-                $rowY += $row['height'];
+            foreach ($compositionLines as $compositionLine) {
+                $this->drawText($canvas, $compositionLine, $regular, 15, $contentX, $lineY + 16, $ink, 'left', $detailsWidth);
+                $lineY += 28;
             }
         }
     }

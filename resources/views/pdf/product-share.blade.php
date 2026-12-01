@@ -80,19 +80,12 @@
             margin: 0 0 4mm;
         }
 
-        .details { width: 100%; border-collapse: collapse; }
-        .details td {
-            font-size: 9.5px;
-            padding: 1.8mm 0;
-            border-bottom: 0.4px solid #e4d9cb;
-            vertical-align: top;
-        }
-        .details .name {
-            text-transform: uppercase;
+        .composition {
+            font-size: 11px;
             letter-spacing: 0.4px;
-            width: 58%;
+            line-height: 1.65;
+            margin: 0;
         }
-        .details .spec { text-align: right; color: #5c564e; }
 
         .price-label {
             font-size: 9px;
@@ -142,16 +135,9 @@
             <table class="footer">
                 <tr>
                     <td class="details-col">
-                        @if (count($product['details']) > 0)
+                        @if ($product['composition'])
                             <div class="section-label">PRODUCT DETAILS</div>
-                            <table class="details">
-                                @foreach ($product['details'] as $detail)
-                                    <tr>
-                                        <td class="name">{{ $detail['title'] }}</td>
-                                        <td class="spec">{{ $detail['subtitle'] }}</td>
-                                    </tr>
-                                @endforeach
-                            </table>
+                            <p class="composition">{{ $product['composition'] }}</p>
                         @endif
                     </td>
                     @if ($product['price'])

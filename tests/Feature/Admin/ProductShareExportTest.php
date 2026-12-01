@@ -59,16 +59,37 @@ test('share sheet omits the price break up image and inactive details', function
 
     ProductDetail::create([
         'product_id' => $first->id,
-        'title' => 'Diamonds',
-        'subtitle' => 'Baguette cut',
+        'title' => 'Round Brilliant Cut Emeralds',
+        'subtitle' => '7.57 carats',
         'position' => 1,
+        'is_active' => true,
+    ]);
+    ProductDetail::create([
+        'product_id' => $first->id,
+        'title' => 'Diamond Baguettes',
+        'subtitle' => '4.20 carats',
+        'position' => 2,
+        'is_active' => true,
+    ]);
+    ProductDetail::create([
+        'product_id' => $first->id,
+        'title' => 'Yellow Gold',
+        'subtitle' => '12.000 gms',
+        'position' => 3,
+        'is_active' => true,
+    ]);
+    ProductDetail::create([
+        'product_id' => $first->id,
+        'title' => 'Platinum',
+        'subtitle' => '3.000 gms',
+        'position' => 4,
         'is_active' => true,
     ]);
     ProductDetail::create([
         'product_id' => $first->id,
         'title' => 'Hidden',
         'subtitle' => 'Not shown',
-        'position' => 2,
+        'position' => 5,
         'is_active' => false,
     ]);
 
@@ -77,11 +98,16 @@ test('share sheet omits the price break up image and inactive details', function
     expect($sheets)->toHaveCount(2)
         ->and($sheets[0]['title'])->toBe('Second Pendant')
         ->and($sheets[0]['images'])->toBe([])
+        ->and($sheets[0]['composition'])->toBeNull()
         ->and($sheets[1]['title'])->toBe('First Pendant')
         ->and($sheets[1]['images'])->toBe([$front, $side])
         ->and($sheets[1]['details'])->toBe([
-            ['title' => 'Diamonds', 'subtitle' => 'Baguette cut'],
+            ['title' => 'Round Brilliant Cut Emeralds', 'subtitle' => '7.57 carats'],
+            ['title' => 'Diamond Baguettes', 'subtitle' => '4.20 carats'],
+            ['title' => 'Yellow Gold', 'subtitle' => '12.000 gms'],
+            ['title' => 'Platinum', 'subtitle' => '3.000 gms'],
         ])
+        ->and($sheets[1]['composition'])->toBe('ROUND BRILLIANT CUT EMERALDS AND DIAMOND BAGUETTES, CRAFTED IN YELLOW GOLD AND PLATINUM.')
         ->and($sheets[1]['price'])->toBe('₹ 1,00,000');
 });
 
