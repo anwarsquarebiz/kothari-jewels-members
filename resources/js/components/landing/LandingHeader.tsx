@@ -36,16 +36,8 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({ activeView, onNavi
       <div className="head wrap">
         {/* Desktop Primary Nav */}
         <nav className="nav caps" aria-label="Primary">
-          <a
-            href="#jewellery"
-            data-nav="jewellery"
-            aria-current={activeView === 'jewellery' ? 'page' : 'false'}
-            onClick={(e) => handleLinkClick(e, '#jewellery')}
-          >
-            Jewellery
-          </a>
-          <a href="#house" onClick={(e) => handleLinkClick(e, '#house')}>
-            The House
+          <a href="#about" onClick={(e) => handleLinkClick(e, '#about')}>
+            About
           </a>
         </nav>
 
@@ -92,16 +84,8 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({ activeView, onNavi
       {/* Mobile Drawer (Fixed overlay that does NOT push content) */}
       {mobileMenuOpen && (
         <div className="mobile-menu-drawer caps" aria-label="Mobile Navigation">
-          <a
-            href="#jewellery"
-            data-nav="jewellery"
-            aria-current={activeView === 'jewellery' ? 'page' : 'false'}
-            onClick={(e) => handleLinkClick(e, '#jewellery')}
-          >
-            Jewellery
-          </a>
-          <a href="#house" onClick={(e) => handleLinkClick(e, '#house')}>
-            The House
+          <a href="#about" onClick={(e) => handleLinkClick(e, '#about')}>
+            About
           </a>
           <a href="#visit" onClick={(e) => handleLinkClick(e, '#visit')}>
             Altamount Road

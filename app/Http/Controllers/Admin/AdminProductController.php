@@ -45,12 +45,24 @@ class AdminProductController extends Controller
             });
         }
 
-        // Filter by price range
-        if ($request->filled('min_price')) {
-            $query->where('price', '>=', $request->min_price);
+        // Filter by archive status
+        if ($request->filled('archive_status') && $request->archive_status !== 'all') {
+            $query->where('is_archived', $request->archive_status === 'archived');
         }
-        if ($request->filled('max_price')) {
-            $query->where('price', '<=', $request->max_price);
+
+        // Filter by price range (strip commas cleanly)
+        $minPrice = $request->filled('min_price')
+            ? str_replace([',', ' '], '', (string) $request->min_price)
+            : null;
+        $maxPrice = $request->filled('max_price')
+            ? str_replace([',', ' '], '', (string) $request->max_price)
+            : null;
+
+        if ($minPrice !== null && $minPrice !== '' && is_numeric($minPrice)) {
+            $query->where('price', '>=', (float) $minPrice);
+        }
+        if ($maxPrice !== null && $maxPrice !== '' && is_numeric($maxPrice)) {
+            $query->where('price', '<=', (float) $maxPrice);
         }
 
         $products = $query->orderBy('created_at', 'desc')
@@ -69,8 +81,9 @@ class AdminProductController extends Controller
             'filters' => [
                 'search' => $request->search,
                 'category' => $request->category,
-                'min_price' => $request->min_price,
-                'max_price' => $request->max_price,
+                'min_price' => $minPrice,
+                'max_price' => $maxPrice,
+                'archive_status' => $request->input('archive_status', 'all'),
             ],
         ]);
     }
@@ -284,6 +297,22 @@ class AdminProductController extends Controller
 
             return back()->with('error', 'Failed to delete product: '.$e->getMessage());
         }
+    }
+
+    /**
+     * Toggle archive status of the product.
+     */
+    public function toggleArchive(Product $product)
+    {
+        $product->update([
+            'is_archived' => ! $product->is_archived,
+        ]);
+
+        $message = $product->is_archived
+            ? "\"{$product->title}\" archived and hidden from users."
+            : "\"{$product->title}\" unarchived and visible to assigned users.";
+
+        return back()->with('success', $message);
     }
 
     /**

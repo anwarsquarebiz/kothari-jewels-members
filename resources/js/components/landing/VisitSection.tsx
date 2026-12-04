@@ -58,7 +58,7 @@ export const VisitSection: React.FC = () => {
               Book an appointment
             </a>
             <a
-              href="https://www.google.com/maps/search/?api=1&query=Silverene%2C%2032%20Altamount%20Road%2C%20Mumbai%20400026"
+              href="https://maps.app.goo.gl/MV31rSuFDJE2qiMe9"
               className="btn"
               target="_blank"
               rel="noopener noreferrer"

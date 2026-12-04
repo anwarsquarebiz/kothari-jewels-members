@@ -4,8 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Models\InstagramGlimpse;
 use App\Models\Product;
+use App\Services\InstagramPostResolver;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class AdminLandingShowcaseController extends Controller
@@ -66,17 +70,37 @@ class AdminLandingShowcaseController extends Controller
 
         $categories = Category::active()->orderBy('name')->get(['id', 'name', 'slug']);
 
+        $instagramGlimpses = InstagramGlimpse::orderBy('position')
+            ->orderBy('id')
+            ->get()
+            ->map(function (InstagramGlimpse $glimpse) {
+                $src = $glimpse->image_url;
+                if ($src && !str_starts_with($src, 'http://') && !str_starts_with($src, 'https://') && !str_starts_with($src, '/')) {
+                    $src = '/' . $src;
+                }
+
+                return [
+                    'id' => $glimpse->id,
+                    'image_url' => $src,
+                    'caption' => $glimpse->caption,
+                    'instagram_url' => $glimpse->instagram_url,
+                    'position' => (int) $glimpse->position,
+                    'is_active' => (bool) $glimpse->is_active,
+                ];
+            });
+
         return Inertia::render('Admin/LandingShowcase/Index', [
             'railProducts' => $railProducts,
             'jewelleryProducts' => $jewelleryProducts,
             'allProducts' => $allProducts,
+            'instagramGlimpses' => $instagramGlimpses,
             'categories' => $categories,
             'stoneOptions' => [
                 ['key' => 'emerald', 'label' => 'Emerald', 'color' => '#1F6B4F'],
                 ['key' => 'ruby', 'label' => 'Ruby', 'color' => '#540C1F'],
                 ['key' => 'pearl', 'label' => 'Pearl', 'color' => '#E4DCC8'],
                 ['key' => 'diamond', 'label' => 'Diamond', 'color' => '#FFFFFF'],
-                ['key' => 'onyx', 'label' => 'Onyx', 'color' => '#1A1718'],
+                ['key' => 'onyx', 'label' => 'Semi Precious Stones', 'color' => '#1A1718'],
             ],
             'featureColorOptions' => [
                 ['name' => 'Merlot Wine', 'value' => '#540C1F'],
@@ -225,6 +249,164 @@ class AdminLandingShowcaseController extends Controller
         $product->update($validated);
 
         return back()->with('success', "Updated landing showcase settings for \"{$product->title}\".");
+    }
+
+    /**
+     * Store a new Instagram glimpse for the homepage collection rail.
+     */
+    public function storeInstagramGlimpse(Request $request, InstagramPostResolver $resolver)
+    {
+        $validated = $request->validate([
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:5120',
+            'caption' => 'nullable|string|max:255',
+            'instagram_url' => 'nullable|url|max:500',
+            'is_active' => 'nullable|boolean',
+        ]);
+
+        $instagramUrl = $validated['instagram_url'] ?: 'https://www.instagram.com/kothari1937official/';
+        $caption = $validated['caption'] ?? null;
+        $src = null;
+
+        if ($request->hasFile('image')) {
+            $src = $this->storeUploadedImage(
+                $request->file('image'),
+                'media/uploads/instagram-glimpses'
+            );
+        } elseif ($resolver->extractShortcode($instagramUrl)) {
+            $resolved = $resolver->resolveAndDownload($instagramUrl);
+            if ($resolved) {
+                $src = $resolved['image_url'];
+                if (! $caption && ! empty($resolved['caption'])) {
+                    $caption = $resolved['caption'];
+                }
+            }
+        }
+
+        if (! $src) {
+            return back()->withErrors([
+                'image' => 'Please upload an image or provide a valid public Instagram post/reel URL.',
+            ]);
+        }
+
+        $nextPosition = (int) InstagramGlimpse::max('position') + 1;
+
+        InstagramGlimpse::create([
+            'image_url' => $src,
+            'caption' => $caption,
+            'instagram_url' => $instagramUrl,
+            'position' => $nextPosition,
+            'is_active' => $request->boolean('is_active', true),
+        ]);
+
+        return back()->with('success', 'Instagram post added to Glimpses of our collection.');
+    }
+
+    /**
+     * Update an existing Instagram glimpse.
+     */
+    public function updateInstagramGlimpse(Request $request, InstagramGlimpse $glimpse, InstagramPostResolver $resolver)
+    {
+        $validated = $request->validate([
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:5120',
+            'caption' => 'nullable|string|max:255',
+            'instagram_url' => 'nullable|url|max:500',
+            'is_active' => 'nullable|boolean',
+            'fetch_from_instagram' => 'nullable|boolean',
+        ]);
+
+        $instagramUrl = $validated['instagram_url'] ?: 'https://www.instagram.com/kothari1937official/';
+        $caption = $validated['caption'] ?? null;
+
+        $data = [
+            'caption' => $caption,
+            'instagram_url' => $instagramUrl,
+            'is_active' => $request->boolean('is_active', $glimpse->is_active),
+        ];
+
+        if ($request->hasFile('image')) {
+            $this->deleteUploadedImage($glimpse->image_url);
+            $data['image_url'] = $this->storeUploadedImage(
+                $request->file('image'),
+                'media/uploads/instagram-glimpses'
+            );
+        } elseif (
+            $resolver->extractShortcode($instagramUrl) &&
+            ($instagramUrl !== $glimpse->instagram_url || $request->boolean('fetch_from_instagram'))
+        ) {
+            $resolved = $resolver->resolveAndDownload($instagramUrl);
+            if ($resolved) {
+                $this->deleteUploadedImage($glimpse->image_url);
+                $data['image_url'] = $resolved['image_url'];
+                if (! $caption && ! empty($resolved['caption'])) {
+                    $data['caption'] = $resolved['caption'];
+                }
+            }
+        }
+
+        $glimpse->update($data);
+
+        return back()->with('success', 'Instagram post updated.');
+    }
+
+    /**
+     * Reorder Instagram glimpses on the homepage rail.
+     */
+    public function reorderInstagramGlimpses(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => 'present|array',
+            'ids.*' => 'integer|exists:instagram_glimpses,id',
+        ]);
+
+        foreach ($validated['ids'] as $index => $id) {
+            InstagramGlimpse::where('id', $id)->update(['position' => $index + 1]);
+        }
+
+        return back()->with('success', 'Instagram glimpses order updated.');
+    }
+
+    /**
+     * Delete an Instagram glimpse.
+     */
+    public function destroyInstagramGlimpse(InstagramGlimpse $glimpse)
+    {
+        $this->deleteUploadedImage($glimpse->image_url);
+        $glimpse->delete();
+
+        return back()->with('success', 'Instagram post removed.');
+    }
+
+    private function storeUploadedImage(UploadedFile $file, string $directory): string
+    {
+        $filename = Str::uuid()->toString() . '.' . $file->getClientOriginalExtension();
+        $absoluteDir = public_path($directory);
+
+        if (! is_dir($absoluteDir)) {
+            mkdir($absoluteDir, 0755, true);
+        }
+
+        $file->move($absoluteDir, $filename);
+
+        return '/' . trim($directory, '/') . '/' . $filename;
+    }
+
+    private function deleteUploadedImage(?string $path): void
+    {
+        if (! $path) {
+            return;
+        }
+
+        $normalized = '/' . ltrim($path, '/');
+
+        if (! str_starts_with($normalized, '/media/uploads/')) {
+            return;
+        }
+
+        $fullPath = public_path(ltrim($normalized, '/'));
+
+        if (is_file($fullPath)) {
+            unlink($fullPath);
+        }
     }
 }
 

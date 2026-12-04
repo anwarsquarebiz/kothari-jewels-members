@@ -2,10 +2,10 @@ import React, { useState } from 'react';
 import { STONES } from './data';
 
 interface StonesSectionProps {
-  onSelectFilter: (stoneKey: string) => void;
+  onSelectFilter?: (stoneKey: string) => void;
 }
 
-export const StonesSection: React.FC<StonesSectionProps> = ({ onSelectFilter }) => {
+export const StonesSection: React.FC<StonesSectionProps> = () => {
   const [selectedStoneKey, setSelectedStoneKey] = useState<string>('emerald');
   const currentStone = STONES[selectedStoneKey] || STONES['emerald'];
 
@@ -44,17 +44,6 @@ export const StonesSection: React.FC<StonesSectionProps> = ({ onSelectFilter }) 
           <div className="stone-copy">
             <p className="stone-name">{currentStone.name}</p>
             <p className="stone-line">{currentStone.text}</p>
-            <p className="stone-count caps">{currentStone.count}</p>
-            <a
-              href="#jewellery"
-              className="link caps"
-              onClick={(e) => {
-                e.preventDefault();
-                onSelectFilter(selectedStoneKey);
-              }}
-            >
-              View the pieces
-            </a>
           </div>
           <div className="stone-imgs">
             <div className="stone-hero" style={{ background: currentStone.panel }}>

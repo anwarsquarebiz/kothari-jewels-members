@@ -2,9 +2,9 @@ import React from 'react';
 
 export const HouseSection: React.FC = () => {
   return (
-    <section className="house reveal" id="house" aria-label="The house">
+    <section className="house reveal" id="about" aria-label="About">
       <div className="wrap">
-        <p className="caps">The House</p>
+        <p className="caps">About</p>
         <div className="numeral reveal reveal-delay-1" aria-hidden="true">
           <p>1937</p>
           <span className="im i-emerald-line-bracelet" aria-hidden="true" />

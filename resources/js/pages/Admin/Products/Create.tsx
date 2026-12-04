@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { FormattedNumberInput } from '@/components/ui/formatted-number-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -13,7 +14,7 @@ import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import AppSidebarLayout from '@/layouts/app/app-sidebar-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, Save } from 'lucide-react';
+import { ArrowLeft, Save, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 
 
@@ -62,6 +63,8 @@ export default function Create({ categories, users }: Props) {
         price: '',
         categories: [] as number[],
         user_access: [] as number[],
+        show_in_landing_rail: false,
+        show_in_landing_jewellery: false,
     });
 
     const [autoSlug, setAutoSlug] = useState(true);
@@ -234,13 +237,10 @@ export default function Create({ categories, users }: Props) {
                             {/* Price */}
                             <div className="md:col-span-2">
                                 <Label htmlFor="price">Price *</Label>
-                                <Input
+                                <FormattedNumberInput
                                     id="price"
-                                    type="number"
-                                    step="0.01"
-                                    min="0"
                                     value={data.price}
-                                    onChange={(e) => setData('price', e.target.value)}
+                                    onValueChange={(val) => setData('price', val)}
                                     placeholder="0.00"
                                     className={errors.price ? 'border-red-500' : ''}
                                 />
@@ -305,6 +305,37 @@ export default function Create({ categories, users }: Props) {
                                 {errors.user_access && (
                                     <p className="text-sm text-red-600 mt-1">{errors.user_access}</p>
                                 )}
+                            </div>
+
+                            {/* Landing Page Showcase Settings */}
+                            <div className="md:col-span-2 rounded-lg border border-border p-4 space-y-4">
+                                <div className="flex items-center justify-between border-b pb-2">
+                                    <div className="flex items-center gap-2">
+                                        <Sparkles className="size-4 text-[#c9ae7e]" />
+                                        <h3 className="font-semibold text-sm">Boutique Landing Page Showcase</h3>
+                                    </div>
+                                    <Link href="/admin/landing-showcase" className="text-xs text-[#c9ae7e] hover:underline">
+                                        Open Full Showcase Manager &rarr;
+                                    </Link>
+                                </div>
+
+                                <div className="grid grid-cols-1 gap-4">
+                                    <div className="flex items-start space-x-3 p-3 rounded border">
+                                        <input
+                                            type="checkbox"
+                                            id="show_in_landing_jewellery"
+                                            checked={data.show_in_landing_jewellery}
+                                            onChange={(e) => setData('show_in_landing_jewellery', e.target.checked)}
+                                            className="mt-1 rounded"
+                                        />
+                                        <Label htmlFor="show_in_landing_jewellery" className="text-sm cursor-pointer">
+                                            <div className="font-medium">Show in Jewellery Collection</div>
+                                            <div className="text-xs text-muted-foreground">
+                                                Displays this item in the Jewellery catalog page (#jewellery).
+                                            </div>
+                                        </Label>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 

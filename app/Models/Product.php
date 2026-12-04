@@ -23,6 +23,7 @@ class Product extends Model
         'sku',
         'currency',
         'price',
+        'is_archived',
         'long_description',
         'show_in_landing_rail',
         'rail_position',
@@ -40,6 +41,7 @@ class Product extends Model
      */
     protected $casts = [
         'price' => 'decimal:2',
+        'is_archived' => 'boolean',
         'show_in_landing_rail' => 'boolean',
         'rail_position' => 'integer',
         'show_in_landing_jewellery' => 'boolean',
@@ -196,10 +198,57 @@ class Product extends Model
     }
 
     /**
+     * Scope a query to exclude archived products.
+     */
+    public function scopeActive($query)
+    {
+        return $query->where('is_archived', false);
+    }
+
+    /**
+     * Scope a query to only archived products.
+     */
+    public function scopeArchived($query)
+    {
+        return $query->where('is_archived', true);
+    }
+
+    /**
+     * Format a number using Indian numbering commas (e.g. 44,30,000.00).
+     */
+    public static function formatIndianNumber(float|int|string|null $amount, int $decimals = 2): string
+    {
+        if ($amount === null || $amount === '') {
+            return '';
+        }
+
+        $value = (float) $amount;
+        $negative = $value < 0;
+        $formatted = number_format(abs($value), $decimals, '.', '');
+        $parts = explode('.', $formatted);
+        $integerPart = $parts[0];
+        $decimalPart = isset($parts[1]) ? '.' . $parts[1] : '';
+
+        if (strlen($integerPart) > 3) {
+            $lastThree = substr($integerPart, -3);
+            $rest = substr($integerPart, 0, -3);
+            $rest = preg_replace('/\B(?=(\d{2})+(?!\d))/', ',', $rest) ?? $rest;
+            $integerPart = $rest . ',' . $lastThree;
+        }
+
+        return ($negative ? '-' : '') . $integerPart . $decimalPart;
+    }
+
+    /**
      * Get formatted price.
      */
     public function getFormattedPriceAttribute(): string
     {
-        return number_format($this->price, 2) . ' ' . $this->currency;
+        $currency = strtoupper((string) ($this->currency ?: 'INR'));
+        $formatted = $currency === 'INR'
+            ? self::formatIndianNumber($this->price, 2)
+            : number_format((float) $this->price, 2);
+
+        return $formatted . ' ' . $currency;
     }
 }

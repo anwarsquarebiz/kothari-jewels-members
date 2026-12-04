@@ -165,6 +165,7 @@ class AdminClientVisitController extends Controller
         }
 
         $products = Product::query()
+            ->active()
             ->with(['images', 'categories'])
             ->where(function ($q) use ($term) {
                 $q->where('sku', 'like', "%{$term}%")
@@ -384,7 +385,7 @@ class AdminClientVisitController extends Controller
             return null;
         }
 
-        return 'Rs. '.number_format((float) $amount, 0);
+        return 'Rs. ' . Product::formatIndianNumber($amount, 0);
     }
 
     /**

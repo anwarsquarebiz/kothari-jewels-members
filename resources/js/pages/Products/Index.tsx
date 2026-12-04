@@ -3,6 +3,8 @@ import { useState, useEffect } from 'react'
 import Pagination from '@/components/Pagination'
 import Navbar from '@/components/aftab-components/Navbar'
 import Footer from '@/components/aftab-components/Footer'
+import { FormattedNumberInput } from '@/components/ui/formatted-number-input'
+import { formatIndianNumber } from '@/lib/format-number'
 import { ChevronLeft, ChevronRight, Heart, X, ChevronDown, Filter, ArrowUpDown } from 'lucide-react'
 
 // Keep your existing interfaces
@@ -205,7 +207,7 @@ const ProductCard = ({ product }: { product: Product }) => {
 
          <div className='flex w-full justify-between items-center my-3'>
            <p className="text-base font-normal text-gray-900">{product?.sku ? product.sku : ''}</p>
-           <p className="text-base font-normal text-gray-900">{product?.price ? (product?.price / 100000).toFixed(2) + 'L'  : ' '}</p>
+           <p className="text-base font-normal text-gray-900">{product?.price ? `₹ ${formatIndianNumber(product.price, 0)}` : ' '}</p>
          </div>
         </div>
 
@@ -305,18 +307,20 @@ const FilterModal = ({
                 Price Range
               </label>
               <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="number"
+                <FormattedNumberInput
+                  unstyled
+                  allowDecimals={false}
                   value={filters.min_price}
-                  onChange={(e) => setFilters({ ...filters, min_price: e.target.value })}
+                  onValueChange={(val) => setFilters({ ...filters, min_price: val })}
                   placeholder="Min"
                   className="px-3 py-2 border border-gray-300  focus:outline-none focus:ring-2 focus:ring-black"
                   style={{ color: '#000000' }}
                 />
-                <input
-                  type="number"
+                <FormattedNumberInput
+                  unstyled
+                  allowDecimals={false}
                   value={filters.max_price}
-                  onChange={(e) => setFilters({ ...filters, max_price: e.target.value })}
+                  onValueChange={(val) => setFilters({ ...filters, max_price: val })}
                   placeholder="Max"
                   className="px-3 py-2 border border-gray-300  focus:outline-none focus:ring-2 focus:ring-black"
                   style={{ color: '#000000' }}
@@ -647,18 +651,20 @@ export default function ProductsIndex({ products, categories, filters }: Props) 
                       <div>
                         <h3 className="text-sm font-medium text-gray-900 mb-3">Price Range</h3>
                         <div className="space-y-3">
-                          <input
-                            type="number"
+                          <FormattedNumberInput
+                            unstyled
+                            allowDecimals={false}
                             value={minPrice}
-                            onChange={(e) => setMinPrice(e.target.value)}
+                            onValueChange={setMinPrice}
                             placeholder="Min Price"
                             className="w-full px-3 py-2 text-xs border-b border-gray-300 focus:outline-none focus:border-black"
                             style={{ color: '#000000' }}
                           />
-                          <input
-                            type="number"
+                          <FormattedNumberInput
+                            unstyled
+                            allowDecimals={false}
                             value={maxPrice}
-                            onChange={(e) => setMaxPrice(e.target.value)}
+                            onValueChange={setMaxPrice}
                             placeholder="Max Price"
                             className="w-full px-3 text-xs py-2 border-b border-gray-300 focus:outline-none focus:border-black"
                             style={{ color: '#000000' }}

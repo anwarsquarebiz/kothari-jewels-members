@@ -98,6 +98,7 @@ class AdminUserController extends Controller
         $user->load('roles');
 
         $productQuery = Product::query()
+            ->active()
             ->with(['categories:id,name'])
             ->select(['id', 'title', 'slug', 'sku', 'currency', 'price'])
             ->orderBy('title');
@@ -130,7 +131,10 @@ class AdminUserController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'slug']);
 
-        $accessibleProductIds = $user->accessibleProducts()->pluck('id')->values();
+        $accessibleProductIds = DB::table('user_products')
+            ->where('user_id', $user->id)
+            ->pluck('product_id')
+            ->values();
 
         return Inertia::render('Admin/Users/Show', [
             'user' => [

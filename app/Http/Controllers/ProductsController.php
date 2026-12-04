@@ -46,12 +46,15 @@ class ProductsController extends Controller
             });
         }
 
-        // Price range filter
-        if ($request->filled('min_price')) {
-            $query->where('price', '>=', $request->min_price);
+        // Price range filter (strip commas cleanly if formatted e.g. 5,00,000)
+        $minPriceRaw = str_replace([',', ' '], '', (string) $request->input('min_price', ''));
+        $maxPriceRaw = str_replace([',', ' '], '', (string) $request->input('max_price', ''));
+
+        if ($minPriceRaw !== '' && is_numeric($minPriceRaw)) {
+            $query->where('price', '>=', (float) $minPriceRaw);
         }
-        if ($request->filled('max_price')) {
-            $query->where('price', '<=', $request->max_price);
+        if ($maxPriceRaw !== '' && is_numeric($maxPriceRaw)) {
+            $query->where('price', '<=', (float) $maxPriceRaw);
         }
 
         $products = $query->paginate(12)->withQueryString();
@@ -59,9 +62,10 @@ class ProductsController extends Controller
         // Get categories for filter
         $categories = Category::active()
             ->whereHas('products', function ($q) use ($user) {
-                $q->whereHas('usersWithAccess', function ($userQuery) use ($user) {
-                    $userQuery->where('user_id', $user->id);
-                });
+                $q->where('products.is_archived', false)
+                    ->whereHas('usersWithAccess', function ($userQuery) use ($user) {
+                        $userQuery->where('user_id', $user->id);
+                    });
             })
             ->orderBy('name')
             ->get();
@@ -72,8 +76,8 @@ class ProductsController extends Controller
             'filters' => [
                 'category' => $request->category,
                 'search' => $request->search,
-                'min_price' => $request->min_price,
-                'max_price' => $request->max_price,
+                'min_price' => $minPriceRaw !== '' ? $minPriceRaw : null,
+                'max_price' => $maxPriceRaw !== '' ? $maxPriceRaw : null,
                 'sort' => in_array($sort, ['price-low', 'price-high', 'name'], true) ? $sort : 'newest',
             ],
         ]);
@@ -86,8 +90,9 @@ class ProductsController extends Controller
     {
         $user = auth()->user();
 
-        // Find the product by slug
+        // Find active (non-archived) product by slug
         $product = Product::where('slug', $productSlug)
+            ->where('is_archived', false)
             ->with(['images', 'categories', 'details', 'activeDetails'])
             ->firstOrFail();
 

@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { FormattedNumberInput } from '@/components/ui/formatted-number-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -261,13 +262,10 @@ export default function Edit({ product, categories, users }: Props) {
                             {/* Price */}
                             <div className="md:col-span-2">
                                 <Label htmlFor="price">Price *</Label>
-                                <Input
+                                <FormattedNumberInput
                                     id="price"
-                                    type="number"
-                                    step="0.01"
-                                    min="0"
                                     value={data.price}
-                                    onChange={(e) => setData('price', e.target.value)}
+                                    onValueChange={(val) => setData('price', val)}
                                     placeholder="0.00"
                                     className={errors.price ? 'border-red-500' : ''}
                                 />
