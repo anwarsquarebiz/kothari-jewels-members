@@ -14,6 +14,15 @@ class UpdateProductRequest extends FormRequest
         return auth()->user() !== null;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('price') && is_string($this->input('price'))) {
+            $this->merge([
+                'price' => str_replace([',', ' '], '', $this->input('price')),
+            ]);
+        }
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *

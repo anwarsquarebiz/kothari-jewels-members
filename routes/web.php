@@ -16,13 +16,19 @@ Route::prefix('admin')->middleware(['auth', 'verified', 'role:admin,manager'])->
     Route::resource('categories', App\Http\Controllers\Admin\AdminCategoryController::class);
     Route::patch('categories/{category}/toggle-status', [App\Http\Controllers\Admin\AdminCategoryController::class, 'toggleStatus'])->name('admin.categories.toggle-status');
 
-    // Landing Page Showcase curation (Rail & Jewellery page)
+    // Landing Page Showcase curation (Instagram Glimpses & Jewellery page)
     Route::get('landing-showcase', [App\Http\Controllers\Admin\AdminLandingShowcaseController::class, 'index'])->name('admin.landing-showcase.index');
     Route::post('landing-showcase/rail', [App\Http\Controllers\Admin\AdminLandingShowcaseController::class, 'updateRail'])->name('admin.landing-showcase.rail.update');
     Route::post('landing-showcase/jewellery', [App\Http\Controllers\Admin\AdminLandingShowcaseController::class, 'updateJewellery'])->name('admin.landing-showcase.jewellery.update');
     Route::post('landing-showcase/products/{product}/toggle-rail', [App\Http\Controllers\Admin\AdminLandingShowcaseController::class, 'toggleRail'])->name('admin.landing-showcase.toggle-rail');
     Route::post('landing-showcase/products/{product}/toggle-jewellery', [App\Http\Controllers\Admin\AdminLandingShowcaseController::class, 'toggleJewellery'])->name('admin.landing-showcase.toggle-jewellery');
     Route::patch('landing-showcase/products/{product}', [App\Http\Controllers\Admin\AdminLandingShowcaseController::class, 'updateProductSettings'])->name('admin.landing-showcase.product.update');
+
+    // Instagram Glimpses (Homepage "Glimpses of our collection" rail)
+    Route::post('landing-showcase/instagram-glimpses', [App\Http\Controllers\Admin\AdminLandingShowcaseController::class, 'storeInstagramGlimpse'])->name('admin.landing-showcase.instagram.store');
+    Route::post('landing-showcase/instagram-glimpses/reorder', [App\Http\Controllers\Admin\AdminLandingShowcaseController::class, 'reorderInstagramGlimpses'])->name('admin.landing-showcase.instagram.reorder');
+    Route::patch('landing-showcase/instagram-glimpses/{glimpse}', [App\Http\Controllers\Admin\AdminLandingShowcaseController::class, 'updateInstagramGlimpse'])->name('admin.landing-showcase.instagram.update');
+    Route::delete('landing-showcase/instagram-glimpses/{glimpse}', [App\Http\Controllers\Admin\AdminLandingShowcaseController::class, 'destroyInstagramGlimpse'])->name('admin.landing-showcase.instagram.destroy');
 
     // Products bulk import/export (before resource so "import" is not a product id)
     Route::get('products/import', [App\Http\Controllers\Admin\AdminProductImportController::class, 'create'])->name('admin.products.import');
@@ -32,6 +38,7 @@ Route::prefix('admin')->middleware(['auth', 'verified', 'role:admin,manager'])->
     Route::post('products/share-export', App\Http\Controllers\Admin\ProductShareExportController::class)->name('admin.products.share-export');
 
     // Products CRUD
+    Route::patch('products/{product}/toggle-archive', [App\Http\Controllers\Admin\AdminProductController::class, 'toggleArchive'])->name('admin.products.toggle-archive');
     Route::resource('products', App\Http\Controllers\Admin\AdminProductController::class)->names('admin.products');
     Route::get('products/{product}/images', [App\Http\Controllers\Admin\AdminProductController::class, 'manageImages'])->name('admin.products.images');
     Route::post('products/{product}/images', [App\Http\Controllers\Admin\AdminProductController::class, 'storeImage'])->name('admin.products.images.store');

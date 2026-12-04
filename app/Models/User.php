@@ -180,11 +180,13 @@ class User extends Authenticatable
     }
 
     /**
-     * Get products the user has access to.
+     * Get products the user has access to (excluding archived products).
      */
     public function accessibleProducts()
     {
-        return $this->belongsToMany(Product::class, 'user_products')->withTimestamps();
+        return $this->belongsToMany(Product::class, 'user_products')
+            ->where('products.is_archived', false)
+            ->withTimestamps();
     }
 
     /**

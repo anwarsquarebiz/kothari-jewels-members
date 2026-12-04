@@ -93,11 +93,12 @@ function ChoiceGroup({ name, options, value, onChange, error }: { name: string; 
 }
 
 export default function ClientVisitForm({ options, initialData, action, method, submitLabel, cancelHref }: Props) {
-    const { data, setData, post, put, processing, errors, transform } = useForm<ClientVisitFormData>(initialData);
+    const { data, setData, post, processing, errors, transform } = useForm<ClientVisitFormData>(initialData);
     const fieldErrors = errors as Record<string, string>;
 
     transform((form) => ({
         ...form,
+        ...(method === 'put' ? { _method: 'put' } : {}),
         items: form.items.map((item) => {
             const payload: Record<string, unknown> = {
                 product_id: item.product_id,
@@ -121,12 +122,8 @@ export default function ClientVisitForm({ options, initialData, action, method, 
 
     const handleSubmit = (e: FormEvent) => {
         e.preventDefault();
-        const options = { forceFormData: true };
-        if (method === 'put') {
-            put(action, options);
-        } else {
-            post(action, options);
-        }
+        // PHP does not parse multipart/form-data on HTTP PUT, so spoof PUT over POST.
+        post(action, { forceFormData: true });
     };
 
     const hasErrors = Object.keys(errors).length > 0;

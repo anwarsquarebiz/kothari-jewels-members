@@ -1,5 +1,6 @@
 import Navbar from "@/components/aftab-components/Navbar";
 import Footer from "@/components/aftab-components/Footer";
+import { formatIndianNumber } from "@/lib/format-number";
 
 import { Head, Link } from "@inertiajs/react";
 import { useRef, useState, useEffect } from "react";
@@ -615,7 +616,7 @@ export default function ProductShow({
               {product?.price && (
                 <div className="flex items-center justify-start py-4 border-t border-b border-gray-200">
                   <div className="font-semibold text-gray-900 italic">
-                    {(product?.price / 100000).toFixed(2) + 'L'} 
+                    ₹ {formatIndianNumber(product.price, 0)}
                   </div>
                   {/* <button className="text-gray-400 hover:text-red-500 transition-colors">
                     <svg

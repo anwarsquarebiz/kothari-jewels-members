@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { FormattedNumberInput } from '@/components/ui/formatted-number-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -9,6 +10,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import {
     Table,
     TableBody,
@@ -18,9 +20,10 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import AppSidebarLayout from '@/layouts/app/app-sidebar-layout';
+import { formatIndianNumber, formatPriceLakhs } from '@/lib/format-number';
 import { type PaginatedData, type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
-import { Plus, Search, Edit, Trash2, Eye, Image, Upload, Download, FileSpreadsheet, Sparkles } from 'lucide-react';
+import { Plus, Search, Edit, Trash2, Eye, Image, Upload, Download, FileSpreadsheet, Sparkles, Archive } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 interface Category {
@@ -50,6 +53,9 @@ interface Product {
     images_count: number;
     details_count: number;
     users_with_access_count: number;
+    show_in_landing_rail?: boolean;
+    show_in_landing_jewellery?: boolean;
+    is_archived?: boolean;
     created_at: string;
     updated_at: string;
 }
@@ -62,6 +68,7 @@ interface Props {
         category?: string;
         min_price?: string;
         max_price?: string;
+        archive_status?: string;
     };
 }
 
@@ -77,22 +84,6 @@ function primaryImageSrc(product: Product) {
     const image = product.images?.find((item) => item.is_primary) ?? product.images?.[0];
 
     return image ? resolveImageSrc(image.src) : null;
-}
-
-function formatPriceLakhs(price: string) {
-    const amount = Number(price);
-
-    if (!Number.isFinite(amount)) {
-        return '';
-    }
-
-    const lakhs = amount / 100000;
-    const formatted = new Intl.NumberFormat('en-IN', {
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 2,
-    }).format(lakhs);
-
-    return `${formatted}L`;
 }
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -128,6 +119,7 @@ export default function Index({ products, categories, filters }: Props) {
     const [category, setCategory] = useState(filters.category || 'all');
     const [minPrice, setMinPrice] = useState(filters.min_price || '');
     const [maxPrice, setMaxPrice] = useState(filters.max_price || '');
+    const [archiveStatus, setArchiveStatus] = useState(filters.archive_status || 'all');
     const [selectedIds, setSelectedIds] = useState<number[]>([]);
     const [exporting, setExporting] = useState<'pdf' | 'image' | null>(null);
 
@@ -193,7 +185,8 @@ export default function Index({ products, categories, filters }: Props) {
             search, 
             category: category === 'all' ? '' : category, 
             min_price: minPrice,
-            max_price: maxPrice 
+            max_price: maxPrice,
+            archive_status: archiveStatus === 'all' ? '' : archiveStatus,
         }, {
             preserveState: true,
             replace: true,
@@ -248,7 +241,7 @@ export default function Index({ products, categories, filters }: Props) {
                 </div>
 
                 {/* Filters */}
-                <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
                     <div>
                         <Label htmlFor="search">Search</Label>
                         <Input
@@ -277,23 +270,38 @@ export default function Index({ products, categories, filters }: Props) {
                     </div>
                     <div>
                         <Label htmlFor="min_price">Min Price</Label>
-                        <Input
+                        <FormattedNumberInput
                             id="min_price"
-                            type="number"
+                            allowDecimals={false}
                             placeholder="0"
                             value={minPrice}
-                            onChange={(e) => setMinPrice(e.target.value)}
+                            onValueChange={setMinPrice}
+                            onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
                         />
                     </div>
                     <div>
                         <Label htmlFor="max_price">Max Price</Label>
-                        <Input
+                        <FormattedNumberInput
                             id="max_price"
-                            type="number"
+                            allowDecimals={false}
                             placeholder="999999"
                             value={maxPrice}
-                            onChange={(e) => setMaxPrice(e.target.value)}
+                            onValueChange={setMaxPrice}
+                            onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
                         />
+                    </div>
+                    <div>
+                        <Label htmlFor="archive_status">Status</Label>
+                        <Select value={archiveStatus} onValueChange={setArchiveStatus}>
+                            <SelectTrigger>
+                                <SelectValue placeholder="All statuses" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All products</SelectItem>
+                                <SelectItem value="active">Active only</SelectItem>
+                                <SelectItem value="archived">Archived only</SelectItem>
+                            </SelectContent>
+                        </Select>
                     </div>
                     <div className="flex items-end">
                         <Button onClick={handleSearch} variant="outline" className="w-full">
@@ -351,15 +359,21 @@ export default function Index({ products, categories, filters }: Props) {
                                 <TableHead>SKU</TableHead>
                                 <TableHead>Price</TableHead>
                                 <TableHead>Categories</TableHead>
+                                <TableHead>Landing Display</TableHead>
+                                <TableHead>Archive</TableHead>
                                 <TableHead className="text-right">Actions</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {products.data.map((product) => {
                                 const thumbnail = primaryImageSrc(product);
+                                const isArchived = Boolean(product.is_archived);
 
                                 return (
-                                <TableRow key={product.id}>
+                                <TableRow
+                                    key={product.id}
+                                    className={isArchived ? 'bg-amber-50/40 opacity-75' : undefined}
+                                >
                                     <TableCell>
                                         <Checkbox
                                             checked={selectedIds.includes(product.id)}
@@ -387,9 +401,17 @@ export default function Index({ products, categories, filters }: Props) {
                                                 </div>
                                             )}
                                             <div className="min-w-0">
-                                                <Link href={`/admin/products/${product.id}`}>
-                                                    <div className="font-medium underline">{product.title}</div>
-                                                </Link>
+                                                <div className="flex items-center gap-2">
+                                                    <Link href={`/admin/products/${product.id}`}>
+                                                        <div className="font-medium underline">{product.title}</div>
+                                                    </Link>
+                                                    {isArchived && (
+                                                        <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-800">
+                                                            <Archive className="h-3 w-3" />
+                                                            Archived
+                                                        </span>
+                                                    )}
+                                                </div>
                                                 <div className="text-sm text-muted-foreground">
                                                     {product.short_description}
                                                 </div>
@@ -399,8 +421,11 @@ export default function Index({ products, categories, filters }: Props) {
                                     <TableCell className="font-mono text-sm">
                                         {product.sku}
                                     </TableCell>
-                                    <TableCell className="font-medium">
-                                        {formatPriceLakhs(product.price)}
+                                    <TableCell className="font-medium whitespace-nowrap">
+                                        <div>₹ {formatIndianNumber(product.price, 0)}</div>
+                                        <div className="text-xs text-muted-foreground font-normal">
+                                            {formatPriceLakhs(product.price)}
+                                        </div>
                                     </TableCell>
                                     <TableCell>
                                         <div className="flex flex-wrap gap-1">
@@ -417,6 +442,48 @@ export default function Index({ products, categories, filters }: Props) {
                                                     +{(product.categories?.length || 0) - 2} more
                                                 </span>
                                             )}
+                                        </div>
+                                    </TableCell>
+                                    <TableCell>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                router.post(
+                                                    `/admin/landing-showcase/products/${product.id}/toggle-jewellery`,
+                                                    {},
+                                                    { preserveScroll: true },
+                                                )
+                                            }
+                                            className={`rounded-full border px-2.5 py-0.5 text-xs font-medium transition ${
+                                                product.show_in_landing_jewellery
+                                                    ? 'border-emerald-600 bg-emerald-50 text-emerald-700'
+                                                    : 'border-gray-200 bg-gray-50 text-gray-500 hover:border-gray-300'
+                                            }`}
+                                            title="Toggle display on Jewellery Page"
+                                        >
+                                            {product.show_in_landing_jewellery ? '✓ Jewellery Page' : '+ Jewellery Page'}
+                                        </button>
+                                    </TableCell>
+                                    <TableCell>
+                                        <div className="flex items-center gap-2">
+                                            <Switch
+                                                checked={isArchived}
+                                                onCheckedChange={() =>
+                                                    router.patch(
+                                                        `/admin/products/${product.id}/toggle-archive`,
+                                                        {},
+                                                        { preserveScroll: true },
+                                                    )
+                                                }
+                                                aria-label={`Archive ${product.title}`}
+                                            />
+                                            <span
+                                                className={`text-xs font-medium ${
+                                                    isArchived ? 'text-amber-700' : 'text-muted-foreground'
+                                                }`}
+                                            >
+                                                {isArchived ? 'Archived' : 'Active'}
+                                            </span>
                                         </div>
                                     </TableCell>
                                     <TableCell className="text-right">

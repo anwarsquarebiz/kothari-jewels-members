@@ -67,13 +67,13 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({ onNavigate }) => {
             </a>
             <br />
             <a
-              href="#house"
+              href="#about"
               onClick={(e) => {
                 e.preventDefault();
-                onNavigate('#house');
+                onNavigate('#about');
               }}
             >
-              The House
+              About
             </a>
             <br />
             <a href="/login" style={{ color: 'var(--gold)' }}>

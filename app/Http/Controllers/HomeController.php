@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\InstagramGlimpse;
 use App\Models\Product;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -44,7 +45,8 @@ class HomeController extends Controller
         };
 
         // Query rail products
-        $railProducts = Product::where('show_in_landing_rail', true)
+        $railProducts = Product::active()
+            ->where('show_in_landing_rail', true)
             ->with(['images', 'categories'])
             ->orderBy('rail_position')
             ->orderBy('id', 'desc')
@@ -55,7 +57,8 @@ class HomeController extends Controller
 
         // If no products explicitly selected, fallback to recent products
         if (empty($railProducts)) {
-            $railProducts = Product::with(['images', 'categories'])
+            $railProducts = Product::active()
+                ->with(['images', 'categories'])
                 ->orderBy('id', 'desc')
                 ->take(6)
                 ->get()
@@ -65,7 +68,8 @@ class HomeController extends Controller
         }
 
         // Query jewellery page products
-        $jewelleryProducts = Product::where('show_in_landing_jewellery', true)
+        $jewelleryProducts = Product::active()
+            ->where('show_in_landing_jewellery', true)
             ->with(['images', 'categories'])
             ->orderBy('jewellery_position')
             ->orderBy('id', 'desc')
@@ -76,7 +80,8 @@ class HomeController extends Controller
 
         // If no products explicitly selected, fallback to recent products
         if (empty($jewelleryProducts)) {
-            $jewelleryProducts = Product::with(['images', 'categories'])
+            $jewelleryProducts = Product::active()
+                ->with(['images', 'categories'])
                 ->orderBy('id', 'desc')
                 ->get()
                 ->map($formatProduct)
@@ -84,11 +89,32 @@ class HomeController extends Controller
                 ->all();
         }
 
+        $instagramGlimpses = InstagramGlimpse::active()
+            ->orderBy('position')
+            ->orderBy('id')
+            ->get()
+            ->map(function (InstagramGlimpse $glimpse) {
+                $src = $glimpse->image_url;
+                if ($src && !str_starts_with($src, 'http://') && !str_starts_with($src, 'https://') && !str_starts_with($src, '/')) {
+                    $src = '/' . $src;
+                }
+
+                return [
+                    'id' => $glimpse->id,
+                    'image_url' => $src,
+                    'caption' => $glimpse->caption,
+                    'instagram_url' => $glimpse->instagram_url ?: 'https://www.instagram.com/kothari1937official/',
+                ];
+            })
+            ->values()
+            ->all();
+
         return Inertia::render('Home', [
             'title' => 'Kothari 1937',
             'description' => 'Discover our exquisite collection of jewelry',
             'railProducts' => $railProducts,
             'jewelleryProducts' => $jewelleryProducts,
+            'instagramGlimpses' => $instagramGlimpses,
         ]);
     }
 }

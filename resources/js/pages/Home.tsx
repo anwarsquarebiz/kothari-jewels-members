@@ -1,15 +1,14 @@
 import { Head } from '@inertiajs/react';
 import React, { useEffect, useMemo, useState } from 'react';
 import '../../css/landing.css';
-import { PIECES, PieceItem, RAIL_ITEMS, RailItem } from '@/components/landing/data';
+import { PIECES, PieceItem } from '@/components/landing/data';
 import { HeroSection } from '@/components/landing/HeroSection';
 import { HouseSection } from '@/components/landing/HouseSection';
-import { JewelleryCta } from '@/components/landing/JewelleryCta';
 import { JewelleryGrid } from '@/components/landing/JewelleryGrid';
 import { JewelleryIntro } from '@/components/landing/JewelleryIntro';
 import { LandingFooter } from '@/components/landing/LandingFooter';
 import { LandingHeader } from '@/components/landing/LandingHeader';
-import { RailSection } from '@/components/landing/RailSection';
+import { InstagramGlimpseItem, RailSection } from '@/components/landing/RailSection';
 import { StatementSection } from '@/components/landing/StatementSection';
 import { StonesSection } from '@/components/landing/StonesSection';
 import { VisitSection } from '@/components/landing/VisitSection';
@@ -35,19 +34,18 @@ interface DynamicProduct {
 interface HomeProps {
   title?: string;
   description?: string;
-  railProducts?: DynamicProduct[];
   jewelleryProducts?: DynamicProduct[];
+  instagramGlimpses?: InstagramGlimpseItem[];
 }
 
 export default function Home({
-  railProducts = [],
   jewelleryProducts = [],
+  instagramGlimpses = [],
 }: HomeProps) {
   const [activeView, setActiveView] = useState<'home' | 'jewellery'>('home');
-  const [activeFilter, setActiveFilter] = useState<string>('all');
 
   // Trigger scroll reveal animations
-  useScrollReveal([activeView, activeFilter]);
+  useScrollReveal([activeView]);
 
   // Handle URL hash changes
   useEffect(() => {
@@ -106,28 +104,11 @@ export default function Home({
     }, 50);
   };
 
-  const handleSelectStoneFromStones = (stoneKey: string) => {
-    setActiveFilter(stoneKey);
+  const handleSelectStoneFromStones = (_stoneKey: string) => {
     setActiveView('jewellery');
     window.location.hash = 'jewellery';
     window.scrollTo(0, 0);
   };
-
-  // Convert railProducts from database or fallback to static items
-  const formattedRailItems: RailItem[] = useMemo(() => {
-    if (railProducts && railProducts.length > 0) {
-      return railProducts.map((p) => ({
-        id: p.id,
-        label: p.title,
-        alt: p.alt || p.title,
-        image_url: p.image_url,
-        slug: p.slug,
-        price: p.price,
-        formatted_price: p.formatted_price,
-      }));
-    }
-    return RAIL_ITEMS;
-  }, [railProducts]);
 
   // Convert jewelleryProducts from database or fallback to static items
   const allJewelleryPieces: PieceItem[] = useMemo(() => {
@@ -148,12 +129,6 @@ export default function Home({
     return PIECES;
   }, [jewelleryProducts]);
 
-  const filteredPieces = useMemo(() => {
-    return allJewelleryPieces.filter(
-      (p) => activeFilter === 'all' || p.stones.includes(activeFilter)
-    );
-  }, [allJewelleryPieces, activeFilter]);
-
   return (
     <div className="kothari-landing">
       <Head>
@@ -172,19 +147,14 @@ export default function Home({
             <HeroSection onNavigate={handleNavigate} />
             <StatementSection onNavigate={handleNavigate} />
             <StonesSection onSelectFilter={handleSelectStoneFromStones} />
-            <RailSection products={formattedRailItems} onNavigate={handleNavigate} />
+            <RailSection glimpses={instagramGlimpses} />
             <HouseSection />
             <VisitSection />
           </div>
         ) : (
           <div className="view" id="view-jewellery">
-            <JewelleryIntro
-              currentFilter={activeFilter}
-              onFilterChange={setActiveFilter}
-              count={filteredPieces.length}
-            />
-            <JewelleryGrid pieces={filteredPieces} isAllFilter={activeFilter === 'all'} />
-            <JewelleryCta onNavigate={handleNavigate} />
+            <JewelleryIntro />
+            <JewelleryGrid pieces={allJewelleryPieces} />
           </div>
         )}
       </main>

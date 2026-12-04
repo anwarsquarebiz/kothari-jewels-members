@@ -30,14 +30,14 @@ export const StatementSection: React.FC<StatementSectionProps> = ({ onNavigate }
             entirely their own.
           </p>
           <a
-            href="#jewellery"
+            href="#visit"
             className="link caps"
             onClick={(e) => {
               e.preventDefault();
-              onNavigate('#jewellery');
+              onNavigate('#visit');
             }}
           >
-            See all pieces
+            Visit us
           </a>
         </div>
       </div>
